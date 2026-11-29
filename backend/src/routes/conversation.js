@@ -1,297 +1,192 @@
 const express = require('express');
-const axios = require('axios');
+const mongoose = require('mongoose');
 const Conversation = require('../models/Conversation');
+const { askAi, isConfigured } = require('../lib/ai');
 
 const router = express.Router();
 
-router.post('/send', async (req, res) => {
+const LANGUAGES = ['Arabic', 'English', 'German', 'Italian', 'Spanish'];
+const MODES = ['learning', 'assistant'];
+const MAX_MESSAGE_LENGTH = 1000;
+const MAX_MESSAGES_PER_CONVERSATION = 200;
+
+// The user id is a random id the browser creates for itself. It works like a private key for that
+// browser's conversations, so every route checks that a conversation belongs to the caller.
+const isValidUserId = (v) => typeof v === 'string' && /^[A-Za-z0-9_-]{16,64}$/.test(v);
+const isValidObjectId = (v) => typeof v === 'string' && mongoose.isValidObjectId(v);
+
+const callerId = (req) => req.get('x-client-id') || req.body?.userId || req.params?.userId;
+
+function requireClient(req, res, next) {
+  const id = callerId(req);
+  if (!isValidUserId(id)) return res.status(400).json({ error: 'Invalid client id' });
+  req.clientId = id;
+  next();
+}
+
+async function loadOwned(req, res) {
+  if (!isValidObjectId(req.params.conversationId)) {
+    res.status(400).json({ error: 'Invalid conversation id' });
+    return null;
+  }
+  const conversation = await Conversation.findById(req.params.conversationId);
+  // Same answer for "missing" and "not yours" so ids cannot be probed.
+  if (!conversation || conversation.userId !== req.clientId) {
+    res.status(404).json({ error: 'Conversation not found' });
+    return null;
+  }
+  return conversation;
+}
+
+const systemPrompt = (mode, language) =>
+  mode === 'learning'
+    ? `You are a friendly ${language} tutor. Always reply in ${language}. Keep replies short (2 to 4 sentences) and use plain text only, no markdown or asterisks. ` +
+      `If the user's last message has a mistake, correct only the most important one and explain it briefly, ` +
+      `then continue the conversation and end with a simple question so the user keeps practicing.`
+    : `You are a friendly conversation partner. Always reply in ${language}. Keep replies natural and short ` +
+      `(1 to 3 sentences), in plain text with no markdown, do not correct mistakes, and keep the conversation going with a follow-up question.`;
+
+router.post('/send', requireClient, async (req, res) => {
   try {
-    const { userId, mode, language, message, conversationId } = req.body;
-    
-    if (!userId || !mode || !language || !message) {
-      return res.status(400).json({ error: 'Missing required fields' });
+    const { mode, language, message, conversationId } = req.body ?? {};
+
+    if (!MODES.includes(mode) || !LANGUAGES.includes(language)) {
+      return res.status(400).json({ error: 'Invalid mode or language' });
+    }
+    if (typeof message !== 'string' || !message.trim() || message.length > MAX_MESSAGE_LENGTH) {
+      return res.status(400).json({ error: `Message must be 1 to ${MAX_MESSAGE_LENGTH} characters` });
+    }
+    if (!isConfigured()) {
+      return res.status(503).json({ error: 'The AI is not configured on the server' });
     }
 
-    console.log("Request body:", req.body);
-
-    let conversation;
-    
-    if (conversationId) {
+    let conversation = null;
+    if (conversationId !== undefined && conversationId !== null) {
+      if (!isValidObjectId(conversationId)) return res.status(400).json({ error: 'Invalid conversation id' });
       conversation = await Conversation.findById(conversationId);
-      if (!conversation) {
+      if (!conversation || conversation.userId !== req.clientId) {
         return res.status(404).json({ error: 'Conversation not found' });
       }
+      if (conversation.mode !== mode || conversation.language !== language) {
+        return res.status(400).json({ error: 'Conversation does not match this mode and language' });
+      }
     } else {
-      conversation = await Conversation.findOne({ 
-        userId, 
-        mode, 
+      conversation = new Conversation({
+        userId: req.clientId,
+        mode,
         language,
-        isActive: true 
-      }).sort({ updatedAt: -1 });
-
-      if (!conversation) {
-        conversation = new Conversation({
-          userId,
-          mode,
-          language,
-          messages: [],
-          isActive: true,
-          title: `${mode === 'learning' ? 'Learning' : 'Conversation'} in ${language}`
-        });
-      }
-    }
-
-    conversation.messages.push({
-      role: 'user',
-      content: message
-    });
-
-    conversation.updatedAt = Date.now();
-    await conversation.save();
-
-    let messagesForAI = [];
-    
-    const systemMessage = {
-      role: "system",
-      content: mode === "learning" 
-        ? `You are a language tutor. Always respond in ${language}. 
-           Provide explanations, examples, and corrections.
-           Maintain the conversation context and build upon previous discussions.
-           Help the user improve their language skills.`
-        : `You are a friendly conversation partner. Always respond in ${language}.
-           Keep responses natural, engaging, and context-aware.
-           Continue the conversation naturally based on previous messages.`
-    };
-    messagesForAI.push(systemMessage);
-
-  
-    const contextMessages = conversation.messages.slice(-10);
-    contextMessages.forEach(msg => {
-      messagesForAI.push({
-        role: msg.role,
-        content: msg.content
+        title: `${mode === 'learning' ? 'Learning' : 'Chat'} in ${language}`,
       });
-    });
-
-    let aiResponse = mode === 'learning' 
-      ? `Let's continue our ${language} lesson!`
-      : `Let's continue our conversation in ${language}!`;
-
-    try {
-      const response = await axios.post(
-        "https://router.huggingface.co/v1/chat/completions",
-        {
-          model: "openai/gpt-oss-20b",
-          messages: messagesForAI,
-          temperature: mode === 'learning' ? 0.7 : 0.9,
-          max_tokens: 150,
-          top_p: 0.9,
-          frequency_penalty: 0.5,
-          presence_penalty: 0.5
-        },
-        {
-          headers: {
-            Authorization: `Bearer ${process.env.HUGGINGFACE_API_KEY}`,
-            "Content-Type": "application/json"
-          },
-          timeout: 30000 
-        }
-      );
-
-      if (response.data.choices && response.data.choices[0]) {
-        aiResponse = response.data.choices[0].message.content;
-
-  aiResponse = aiResponse
-    .replace(/[\u200B-\u200D\uFEFF]/g, '') 
-    .replace(/▁/g, ' ') 
-    .replace(/[\u{1F600}-\u{1F64F}\u{1F300}-\u{1F5FF}\u{1F680}-\u{1F6FF}\u{1F700}-\u{1F77F}\u{1F780}-\u{1F7FF}\u{1F800}-\u{1F8FF}\u{1F900}-\u{1F9FF}\u{1FA00}-\u{1FA6F}\u{1FA70}-\u{1FAFF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}\u{1F1E0}-\u{1F1FF}]/gu, '')
-    .replace(/[`~!@#$%^&*()_|+\=?;:'"<>\{\}\[\]\\\/]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-
-      }
-
-    } catch (err) {
-      console.error("HF API ERROR:", err.response?.data || err.message);
-      aiResponse = mode === 'learning'
-        ? `I'm here to continue helping you with ${language}. Could you repeat or rephrase that?`
-        : `I'd love to continue our chat in ${language}. What were you saying?`;
     }
 
-    conversation.messages.push({
-      role: 'assistant',
-      content: aiResponse
-    });
-    
-    conversation.updatedAt = Date.now();
+    if (conversation.messages.length >= MAX_MESSAGES_PER_CONVERSATION) {
+      return res.status(400).json({ error: 'This conversation is full. Start a new one.' });
+    }
+
+    const context = conversation.messages.slice(-10).map((m) => ({ role: m.role, content: m.content }));
+    const prompt = [
+      { role: 'system', content: systemPrompt(mode, language) },
+      ...context,
+      { role: 'user', content: message.trim() },
+    ];
+
+    let answer;
+    try {
+      answer = await askAi(prompt, { temperature: mode === 'learning' ? 0.7 : 0.9 });
+    } catch {
+      // Nothing is saved when the AI fails, so the user can simply try again.
+      return res.status(502).json({ error: 'The AI is not available right now. Please try again in a moment.' });
+    }
+
+    conversation.messages.push({ role: 'user', content: message.trim() });
+    conversation.messages.push({ role: 'assistant', content: answer });
     await conversation.save();
 
-    res.json({ 
-      response: aiResponse, 
+    res.json({
+      response: answer,
       conversationId: conversation._id,
       messageCount: conversation.messages.length,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     });
-
   } catch (error) {
-    console.error("SERVER ERROR:", error);
-    res.status(500).json({ 
-      error: "Internal server error", 
-      details: error.message,
-      suggestion: "Please try again or start a new conversation"
-    });
+    console.error('send failed:', error.message);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
-router.get('/conversation/:conversationId', async (req, res) => {
+router.get('/conversation/:conversationId', requireClient, async (req, res) => {
   try {
-    const { conversationId } = req.params;
-    const conversation = await Conversation.findById(conversationId);
-    
-    if (!conversation) {
-      return res.status(404).json({ error: 'Conversation not found' });
-    }
-
+    const conversation = await loadOwned(req, res);
+    if (!conversation) return;
     res.json({
       conversationId: conversation._id,
       mode: conversation.mode,
       language: conversation.language,
       title: conversation.title,
-      messages: conversation.messages,
+      messages: conversation.messages.map((m) => ({ role: m.role, content: m.content, timestamp: m.timestamp })),
       createdAt: conversation.createdAt,
       updatedAt: conversation.updatedAt,
-      isActive: conversation.isActive
     });
-
   } catch (error) {
-    console.error("Error fetching conversation:", error);
-    res.status(500).json({ error: "Internal server error" });
+    console.error('get conversation failed:', error.message);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
-router.get('/conversations/:userId', async (req, res) => {
+router.get('/conversations/:userId', requireClient, async (req, res) => {
   try {
-    const { userId } = req.params;
-    const { mode, language } = req.query;
-    
-    let query = { userId };
-    if (mode) query.mode = mode;
-    if (language) query.language = language;
-    
-    const conversations = await Conversation.find(query)
-      .sort({ updatedAt: -1 })
-      .select('_id mode language title createdAt updatedAt messageCount')
-      .limit(20);
-
-    const conversationsWithStats = conversations.map(conv => ({
-      ...conv.toObject(),
-      messageCount: conv.messages ? conv.messages.length : 0
-    }));
-
-    res.json(conversationsWithStats);
-
-  } catch (error) {
-    console.error("Error fetching conversations:", error);
-    res.status(500).json({ error: "Internal server error" });
-  }
-});
-
-router.post('/new', async (req, res) => {
-  try {
-    const { userId, mode, language } = req.body;
-    
-    if (!userId || !mode || !language) {
-      return res.status(400).json({ error: 'Missing required fields' });
+    // The id in the URL must be the caller's own id.
+    if (req.get('x-client-id') && req.get('x-client-id') !== req.params.userId) {
+      return res.status(404).json({ error: 'Not found' });
     }
+    const query = { userId: req.params.userId };
+    if (MODES.includes(req.query.mode)) query.mode = req.query.mode;
+    if (LANGUAGES.includes(req.query.language)) query.language = req.query.language;
 
-    await Conversation.updateMany(
-      { userId, mode, language, isActive: true },
-      { isActive: false, updatedAt: Date.now() }
+    const conversations = await Conversation.find(query).sort({ updatedAt: -1 }).limit(20);
+    res.json(
+      conversations.map((c) => ({
+        _id: c._id,
+        mode: c.mode,
+        language: c.language,
+        title: c.title,
+        createdAt: c.createdAt,
+        updatedAt: c.updatedAt,
+        messageCount: c.messages.length,
+      }))
     );
+  } catch (error) {
+    console.error('list conversations failed:', error.message);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
 
-    const conversation = new Conversation({
-      userId,
-      mode,
-      language,
-      messages: [],
-      isActive: true,
-      title: `${mode === 'learning' ? 'Learning' : 'Chat'} in ${language} - ${new Date().toLocaleDateString()}`
-    });
-
-    conversation.messages.push({
-      role: 'assistant',
-      content: mode === 'learning' 
-        ? `Welcome to ${language} learning! I'm here to help you practice. What would you like to learn today?`
-        : `Hello! Let's have a conversation in ${language}. How are you doing today?`
-    });
-
+router.put('/conversation/:conversationId/title', requireClient, async (req, res) => {
+  try {
+    const title = typeof req.body?.title === 'string' ? req.body.title.trim() : '';
+    if (title.length < 2 || title.length > 100) {
+      return res.status(400).json({ error: 'Title must be 2 to 100 characters' });
+    }
+    const conversation = await loadOwned(req, res);
+    if (!conversation) return;
+    conversation.title = title;
     await conversation.save();
-
-    res.json({ 
-      conversationId: conversation._id,
-      title: conversation.title,
-      initialMessage: conversation.messages[0].content
-    });
-
+    res.json({ conversationId: conversation._id, title: conversation.title, updatedAt: conversation.updatedAt });
   } catch (error) {
-    console.error("Error creating conversation:", error);
-    res.status(500).json({ error: "Internal server error" });
+    console.error('rename failed:', error.message);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
-router.put('/conversation/:conversationId/title', async (req, res) => {
+router.delete('/conversation/:conversationId', requireClient, async (req, res) => {
   try {
-    const { conversationId } = req.params;
-    const { title } = req.body;
-    
-    if (!title || title.trim().length < 2) {
-      return res.status(400).json({ error: 'Title must be at least 2 characters' });
-    }
-
-    const conversation = await Conversation.findByIdAndUpdate(
-      conversationId,
-      { 
-        title: title.trim(),
-        updatedAt: Date.now()
-      },
-      { new: true }
-    );
-
-    if (!conversation) {
-      return res.status(404).json({ error: 'Conversation not found' });
-    }
-
-    res.json({ 
-      conversationId: conversation._id,
-      title: conversation.title,
-      updatedAt: conversation.updatedAt
-    });
-
+    const conversation = await loadOwned(req, res);
+    if (!conversation) return;
+    await conversation.deleteOne();
+    res.json({ success: true, conversationId: req.params.conversationId });
   } catch (error) {
-    console.error("Error updating conversation title:", error);
-    res.status(500).json({ error: "Internal server error" });
-  }
-});
-
-router.delete('/conversation/:conversationId', async (req, res) => {
-  try {
-    const { conversationId } = req.params;
-    
-    const conversation = await Conversation.findByIdAndDelete(conversationId);
-
-    if (!conversation) {
-      return res.status(404).json({ error: 'Conversation not found' });
-    }
-
-    res.json({ 
-      success: true,
-      message: 'Conversation deleted successfully',
-      conversationId
-    });
-
-  } catch (error) {
-    console.error("Error deleting conversation:", error);
-    res.status(500).json({ error: "Internal server error" });
+    console.error('delete failed:', error.message);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
