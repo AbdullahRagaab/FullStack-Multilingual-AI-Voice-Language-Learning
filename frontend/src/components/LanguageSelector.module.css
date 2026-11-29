@@ -376,3 +376,19 @@
   width: 1.5em !important;
   height: 1.5em !important;
 }
+/* Flags are real images, because Windows has no flag emoji. */
+.flagImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  border-radius: 50%;
+}
+
+.selectedFlag {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  overflow: hidden;
+}

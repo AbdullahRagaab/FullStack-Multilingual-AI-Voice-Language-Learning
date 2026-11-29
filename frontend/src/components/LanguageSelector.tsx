@@ -1,5 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import styles from './LanguageSelector.module.css';
+import saFlag from '../assets/flags/sa.svg';
+import usFlag from '../assets/flags/us.svg';
+import deFlag from '../assets/flags/de.svg';
+import itFlag from '../assets/flags/it.svg';
+import esFlag from '../assets/flags/es.svg';
 
 
 interface LanguageSelectorProps {
@@ -16,11 +21,11 @@ const LanguageSelector: React.FC<LanguageSelectorProps> = ({
   const [autoStartTimer, setAutoStartTimer] = useState<ReturnType<typeof setTimeout> | null>(null);
 
   const languages = [
-    { name: 'Arabic', code: 'ar', flag: '🇸🇦' },
-    { name: 'English', code: 'en', flag: '🇺🇸' },
-    { name: 'German', code: 'de', flag: '🇩🇪' },
-    { name: 'Italian', code: 'it', flag: '🇮🇹' },
-    { name: 'Spanish', code: 'es', flag: '🇪🇸' },
+    { name: 'Arabic', code: 'ar', flag: saFlag },
+    { name: 'English', code: 'en', flag: usFlag },
+    { name: 'German', code: 'de', flag: deFlag },
+    { name: 'Italian', code: 'it', flag: itFlag },
+    { name: 'Spanish', code: 'es', flag: esFlag },
   ];
 
   const handleLanguageSelect = (language: string) => {
@@ -76,8 +81,8 @@ const LanguageSelector: React.FC<LanguageSelectorProps> = ({
               onClick={() => handleLanguageSelect(lang.name)}
               className={`${styles.languageCard} ${selectedLanguage === lang.name ? styles.selected : ''}`}
             >
-              <div className={styles.flagContainer} data-flag={lang.flag}>
-                {lang.flag}
+              <div className={styles.flagContainer}>
+                <img className={styles.flagImg} src={lang.flag} alt="" draggable={false} />
               </div>
               <div>
                 <h3 className={styles.languageName}>{lang.name}</h3>
@@ -92,7 +97,7 @@ const LanguageSelector: React.FC<LanguageSelectorProps> = ({
           <div className={styles.selectedInfo}>
             <div className={styles.selectedInfoContent}>
               <div className={styles.selectedFlag}>
-                {languages.find(l => l.name === selectedLanguage)?.flag}
+                <img className={styles.flagImg} src={languages.find(l => l.name === selectedLanguage)?.flag} alt="" draggable={false} />
               </div>
               <div className={styles.selectedText}>
                 Starting in <span>1 second</span>...
