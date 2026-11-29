@@ -1,310 +1,95 @@
-# 🗣️ Multilingual AI Voice Language Learning Partner
+# Multilingual AI Voice Language Learning
 
-<div align="center">
+A web app for practicing a language by talking or typing to an AI. Pick a mode, pick a language, and chat. Your voice is turned into text by the browser, and the AI answer is read aloud.
 
-![Language Learning](https://img.shields.io/badge/AI-Language%20Learning-blue?style=for-the-badge&logo=openai)
-![Status](https://img.shields.io/badge/Status-Active-success?style=for-the-badge)
-[![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE) 
-[![Node.js](https://img.shields.io/badge/Node.js-18+-green.svg)](https://nodejs.org/) 
-[![React](https://img.shields.io/badge/React-18+-blue.svg)](https://reactjs.org/) 
-[![MongoDB](https://img.shields.io/badge/MongoDB-7+-green.svg)](https://www.mongodb.com/) 
-[![Vite](https://img.shields.io/badge/Vite-5+-pink.svg)](https://vitejs.dev/) 
-[![ESLint](https://img.shields.io/badge/ESLint-8+-yellow.svg)](https://eslint.org/) 
-[![React Hot Toast](https://img.shields.io/badge/React_Hot_Toast-2+-orange.svg)](https://react-hot-toast.com/) 
-[![Lucide React](https://img.shields.io/badge/Lucide_React-0.264+-purple.svg)](https://lucide.dev/) 
-[![Express.js](https://img.shields.io/badge/Express-4+-black.svg)](https://expressjs.com/) 
-[![Stream Chat](https://img.shields.io/badge/Stream_Chat-6+-cyan.svg)](https://getstream.io/chat/) 
-[![JWT](https://img.shields.io/badge/JWT-8+-orange.svg)](https://jwt.io/) 
-[![CORS](https://img.shields.io/badge/CORS-2+-blue.svg)](https://www.npmjs.com/package/cors) 
-[![cookie-parser](https://img.shields.io/badge/cookie_parser-1+-lightgreen.svg)](https://www.npmjs.com/package/cookie-parser) 
-[![dotenv](https://img.shields.io/badge/dotenv-16+-green.svg)](https://www.npmjs.com/package/dotenv)
+**Live demo:** https://abdullah-multilingual.vercel.app
 
-**An intelligent voice-powered web application for immersive language learning through real-time AI conversations**
+> The backend runs on a free Render instance. After some idle time the first message can take 20 to 30 seconds while it wakes up.
 
-[Features](#-features) • [Demo](#-demo) • [Tech Stack](#-tech-stack) • [Installation](#-installation) • [Usage](#-usage) • [Deployment](#-deployment) • [Contributing](#-contributing)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
----
+## Features
 
-</div>
+- **Two modes.** *Learning* corrects your most important mistake and asks a follow-up question. *Assistant* is a relaxed conversation partner that does not correct you.
+- **Five languages.** Arabic, English, German, Italian and Spanish.
+- **Voice in and out.** Speech recognition and text-to-speech use the browser's built-in Web Speech API (no extra service). Voice input works in Chrome, Edge and Safari. Firefox has no speech recognition, so typing is the fallback.
+- **AI answers** from Google Gemini through its OpenAI-compatible API (free tier). The model and endpoint can be changed with environment variables.
+- **Saved conversations.** Messages are stored in MongoDB and come back after a refresh.
+- **Responsive.** Works on phones and desktops.
 
-## 📖 Overview
+## How identity works
 
-The **AI Voice Language Learning Partner** is a cutting-edge web application that revolutionizes language learning by enabling natural, voice-based conversations with an AI tutor. Whether you're looking to practice grammar, improve pronunciation, or simply engage in casual conversation, this platform adapts to your learning needs.
+There is no login. Each browser creates a random id the first time it opens the app and keeps it in `localStorage`. The server only returns conversations that belong to that id, so visitors do not see each other's chats. Clearing the browser data starts a fresh identity. This is meant for a demo, not for sensitive data.
 
-### ✨ Key Highlights
+## Tech stack
 
-- 🎤 **Voice-First Interface**: Natural speech recognition and text-to-speech synthesis
-- 🤖 **Intelligent AI Tutor**: Powered by state-of-the-art language models (Mistral 7B, LLaMA 2)
-- 🌍 **Multilingual Support**: Practice in Arabic, English, German, Italian, or Spanish
-- 📱 **Fully Responsive**: Seamless experience across desktop and mobile devices
-- 🎯 **Dual Learning Modes**: Choose between structured tutoring or conversational practice
+- **Frontend:** React, TypeScript, Vite, axios, react-hot-toast, CSS modules
+- **Backend:** Node.js, Express 5, MongoDB with Mongoose, helmet, express-rate-limit, cors
+- **AI:** Google Gemini (OpenAI-compatible endpoint)
+- **Voice:** Web Speech API (SpeechRecognition and speechSynthesis)
 
----
+## Run it locally
 
-## 🚀 Features
-
-### 🎓 Learning Mode
-Receive personalized grammar corrections, vocabulary suggestions, and pronunciation feedback from your AI tutor.
-
-**Capabilities:**
-- ✅ Real-time grammar and vocabulary error detection
-- ✅ One mistake at a time correction approach for better retention
-- ✅ Pronunciation tips and phonetic guidance
-- ✅ Encouraging feedback and follow-up questions
-- ✅ Progress tracking through conversation history
-
-### 💬 Assistant Mode
-Engage in natural, flowing conversations without interruption or corrections—perfect for building fluency and confidence.
-
-**Capabilities:**
-- ✅ Natural dialogue in your chosen language
-- ✅ Context-aware responses
-- ✅ Engaging follow-up questions
-- ✅ Cultural and conversational nuances
-- ✅ Ideal for intermediate to advanced learners
-
-### 🎙️ Voice Technology
-- **Speech Recognition**: Browser-native Web Speech API for accurate voice-to-text conversion
-- **Text-to-Speech**: Natural-sounding voice synthesis for AI responses
-- **Mobile Optimized**: Touch-friendly interface with large voice activation buttons
-
-### 🌐 Supported Languages
-| Language | Learning Mode | Assistant Mode |
-|----------|--------------|----------------|
-| 🇸🇦 Arabic | ✅ | ✅ |
-| 🇬🇧 English | ✅ | ✅ |
-| 🇩🇪 German | ✅ | ✅ |
-| 🇮🇹 Italian | ✅ | ✅ |
-| 🇪🇸 Spanish | ✅ | ✅ |
-
----
-
-## 🛠️ Tech Stack
-
-### Frontend
-![React](https://img.shields.io/badge/React_18-61DAFB?style=flat&logo=react&logoColor=black)
-![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat&logo=typescript&logoColor=white)
-![Vite](https://img.shields.io/badge/Vite-646CFF?style=flat&logo=vite&logoColor=white)
-![Axios](https://img.shields.io/badge/Axios-5A29E4?style=flat&logo=axios&logoColor=white)
-
-- **React 18** with modern hooks and functional components
-- **TypeScript** for type-safe development
-- **Vite** for blazing-fast development and builds
-- **React Hot Toast** for elegant notifications
-- **Web Speech API** for voice input/output
-
-### Backend
-![Node.js](https://img.shields.io/badge/Node.js-339933?style=flat&logo=nodedotjs&logoColor=white)
-![Express](https://img.shields.io/badge/Express.js-000000?style=flat&logo=express&logoColor=white)
-![MongoDB](https://img.shields.io/badge/MongoDB-47A248?style=flat&logo=mongodb&logoColor=white)
-![JWT](https://img.shields.io/badge/JWT-000000?style=flat&logo=jsonwebtokens&logoColor=white)
-
-- **Node.js** with Express.js for robust API endpoints
-- **MongoDB Atlas** with Mongoose for data persistence
-- **JWT Authentication** for secure user sessions
-- **bcryptjs** for password hashing
-- **Hugging Face Inference API** for AI-powered responses
-
-### AI & NLP
-![Hugging Face](https://img.shields.io/badge/Hugging_Face-FFD21E?style=flat&logo=huggingface&logoColor=black)
-
-- **Mistral 7B Instruct**: Advanced instruction-following language model
-- **LLaMA 2 Chat**: Conversational AI for natural dialogue
-- **String Similarity**: Levenshtein distance for pronunciation scoring
-- **Prompt Engineering**: Optimized prompts for learning and conversation modes
-
-### Utilities
-- **uuid**: Unique identifier generation
-- **date-fns**: Date manipulation and formatting
-- **cors**: Cross-origin resource sharing
-- **dotenv**: Environment variable management
-
----
-
-## 📦 Installation
-
-### Prerequisites
-
-Before you begin, ensure you have the following installed:
-
-- **Node.js** (v16 or higher) - [Download](https://nodejs.org/)
-- **npm** or **yarn** package manager
-- **MongoDB Atlas** account - [Sign up](https://www.mongodb.com/cloud/atlas/register)
-- **Hugging Face** account with API key - [Sign up](https://huggingface.co/join)
-
-### Step 1: Clone the Repository
+You need Node.js 18 or newer, a MongoDB database (local or Atlas) and an API key from [Google AI Studio](https://aistudio.google.com/apikey) (free).
 
 ```bash
-git clone https://github.com/yourusername/ai-language-learning.git
-cd ai-language-learning
-```
-
-### Step 2: Install Dependencies
-
-#### Backend Setup
-```bash
+# backend
 cd backend
+cp .env.example .env      # fill in MONGODB_URI and AI_API_KEY
 npm install
-```
+npm run dev               # http://localhost:5000
 
-#### Frontend Setup
-```bash
-cd ../frontend
-npm install
-```
-
-### Step 3: Start the Application
-
-#### Start Backend Server (Terminal 1)
-```bash
-cd backend
-npm run dev
-```
-
-Expected output:
-```
-Server running on port 5000
-MongoDB connected successfully
-```
-
-#### Start Frontend Development Server (Terminal 2)
-```bash
+# frontend (second terminal)
 cd frontend
-npm run dev
+cp .env.example .env      # VITE_API_URL=http://localhost:5000
+npm install
+npm run dev               # http://localhost:5173
 ```
 
-Expected output:
-```
-VITE v5.x.x ready in xxx ms
+### Environment variables
 
-➜  Local:   http://localhost:5173/
-➜  Network: use --host to expose
-```
+| Variable | Where | Required | Purpose |
+|----------|-------|----------|---------|
+| `MONGODB_URI` | backend | yes | MongoDB connection string |
+| `AI_API_KEY` | backend | yes | API key for the AI endpoint |
+| `AI_BASE_URL` | backend | no | Any OpenAI-compatible endpoint (default: Gemini) |
+| `AI_MODEL` | backend | no | Main model (default `gemini-flash-lite-latest`) |
+| `AI_FALLBACK_MODEL` | backend | no | Used when the main model is busy (default `gemini-flash-latest`) |
+| `CLIENT_URL` | backend | no | Extra allowed frontend origin(s), comma separated |
+| `PORT` | backend | no | Default 5000 |
+| `VITE_API_URL` | frontend | no | Backend URL (defaults to the hosted backend) |
 
-### Step 5: Access the Application
+## API
 
-Open your browser and navigate to:
-```
-http://localhost:5173
-```
+All routes are under `/api/conversation` and need the `X-Client-Id` header (the browser id).
 
----
+| Method | Route | What it does |
+|--------|-------|--------------|
+| POST | `/send` | Send a message, get the AI answer. Body: `mode`, `language`, `message`, optional `conversationId` |
+| GET | `/conversation/:id` | Read one of your conversations |
+| GET | `/conversations/:userId` | List your conversations |
+| PUT | `/conversation/:id/title` | Rename a conversation |
+| DELETE | `/conversation/:id` | Delete a conversation |
 
-## 🎮 Usage
+Protection: CORS allowlist, helmet, a 15 messages per minute limit on `/send`, input validation, a 20 kb body limit. If the AI is unavailable the API answers `502` and saves nothing, so the app shows an error instead of a fake reply.
 
-### Getting Started
+## Deployment
 
-1. **Select Your Mode**
-   - **Learning Mode**: For grammar corrections and structured practice
-   - **Assistant Mode**: For natural conversation and fluency building
+- **Backend (Render):** root directory `backend`, build command `npm install`, start command `npm start`. Set `MONGODB_URI` and `AI_API_KEY` in the environment settings.
+- **Frontend (Vercel):** root directory `frontend`, framework Vite. Optionally set `VITE_API_URL`.
 
-2. **Choose Your Language**
-   - Select from Arabic, English, German, Italian, or Spanish
-   - In Learning Mode, you can specify any target language
+## Known limitations
 
-3. **Start Speaking**
-   - Click the 🎤 microphone button to start voice input
-   - Speak clearly into your device's microphone
-   - The AI will process your speech and respond with voice output
+- No user accounts (see "How identity works").
+- Voice input needs a browser with SpeechRecognition (not Firefox) and a microphone permission.
+- The AI runs on a free tier, so it can be slow or rate limited at busy times.
+- No automated tests yet.
 
-4. **Review Feedback** (Learning Mode)
-   - See corrections highlighted in the chat
-   - Read explanations for grammar mistakes
-   - Practice pronunciation tips provided
+## License
 
-### Tips for Best Experience
+MIT, see [LICENSE](LICENSE).
 
-- 🎧 **Use headphones** to prevent audio feedback
-- 🔇 **Quiet environment** for better speech recognition
-- 🗣️ **Speak naturally** at a moderate pace
-- 📱 **Allow microphone access** when prompted by your browser
-- 🌐 **Chrome/Edge recommended** for best Web Speech API support
-
----
-
-## 🚢 Deployment
-
-### Frontend Deployment (Vercel)
-
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new)
-
-1. Push your code to GitHub
-2. Visit [Vercel](https://vercel.com) and sign in
-3. Click **New Project** → Import your repository
-4. Configure:
-   - **Framework Preset**: Vite
-   - **Root Directory**: `frontend`
-   - **Build Command**: `npm run build`
-   - **Output Directory**: `dist`
-5. Add environment variables:
-   ```
-   VITE_API_URL=https://your-backend-url.com
-   ```
-6. Click **Deploy**
-
-### Backend Deployment (Render)
-
-[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com)
-
-1. Push your code to GitHub
-2. Visit [Render](https://render.com) and sign in
-3. Click **New +** → **Web Service**
-4. Connect your repository
-5. Configure:
-   - **Name**: `language-assistant-api`
-   - **Root Directory**: `backend`
-   - **Environment**: `Node`
-   - **Build Command**: `npm install`
-   - **Start Command**: `npm start`
-6. Add environment variables from your `.env` file
-7. Click **Create Web Service**
-
-### Alternative Deployment Options
-
-- **Frontend**: Netlify, GitHub Pages, Cloudflare Pages
-- **Backend**: Railway, Heroku, DigitalOcean App Platform, AWS Elastic Beanstalk
-
----
-
-## 📁 Project Structure
-
-```
-ai-language-learning/
-├── frontend/                # React + Vite frontend
-│   ├── src/
-│   │   ├── components/     # React components
-│   │   │   ├── Chat.tsx
-│   │   │   ├── LanguageSelector.tsx
-│   │   │   └── ModeSelector.tsx
-│   │   ├── App.tsx         # Main application component
-│   │   ├── main.tsx        # Entry point
-│   │   └── App.css         # Styles
-│   ├── package.json
-│   └── vite.config.ts
-│
-├── backend/                 # Node.js + Express backend
-│   ├── src/
-│   │   ├── models/         # Mongoose schemas
-│   │   │   ├── User.js
-│   │   │   └── Conversation.js
-│   │   ├── routes/         # API routes
-│   │   │   ├── auth.js
-│   │   │   └── conversation.js
-│   │   └── server.js       # Express server
-│   ├── package.json
-│   └── .env                # Environment variables
-│
-└── README.md               # This file
-```
-
-
-## 📄 License
-
-This project is licensed under the **MIT License** - see the [LICENSE](LICENSE) file for details.
-
----
-
-##  Images
+## Screenshots
 
 <img width="1331" height="628" alt="Image" src="https://github.com/user-attachments/assets/bea0a5c3-391a-4e80-b7c5-8a1337a33c9f" />
 <img width="1343" height="629" alt="Image" src="https://github.com/user-attachments/assets/a38c31e0-b838-443e-b166-4f1f0f67781a" />
@@ -316,19 +101,3 @@ This project is licensed under the **MIT License** - see the [LICENSE](LICENSE) 
 <img width="1354" height="632" alt="Image" src="https://github.com/user-attachments/assets/686ac594-b43c-41b4-bbec-a94786e7cc4d" />
 
 ---
-
-## 📞 Support & Contact
-
-- 📧 **Email**: abdullahragab460@gmail.com
-- 🐛 **Issues**: [GitHub Issues](https://github.com/AbdullahRagaab/FullStack-Multilingual-AI-Voice-Language-Learning/issues)
-- 💬 **Discussions**: [GitHub Discussions](https:/AbdullahRagaab/FullStack-Multilingual-AI-Voice-Language-Learning/discussions)
-
----
-
-<div align="center">
-
-**Made with ❤️ by [Abdullah Ragab]**
-
-⭐ Star this repo if you find it helpful!
-
-</div>

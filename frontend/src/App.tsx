@@ -3,6 +3,7 @@ import ModeSelector from './components/ModeSelector';
 import LanguageSelector from './components/LanguageSelector';
 import Chat from './components/Chat';
 import BackButton from './components/BackButton'; 
+import { getClientId } from './lib/client';
 import './App.css';
 
 function App() {
@@ -38,7 +39,7 @@ function App() {
       )}
       {step === 'mode' && <ModeSelector onSelectMode={handleSelectMode} />}
       {step === 'language' && <LanguageSelector mode={mode} onSelectLanguage={handleSelectLanguage} />}
-      {step === 'chat' && <Chat mode={mode} language={language} userId="placeholder" />}
+      {step === 'chat' && <Chat mode={mode} language={language} userId={getClientId()} />}
     </div>
   );
 }
