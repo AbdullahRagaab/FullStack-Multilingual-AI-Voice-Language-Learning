@@ -160,3 +160,10 @@ button:focus-visible {
     padding: 10px 0;
   }
 }
+/* While the chat is open the page itself never scrolls or bounces; only the message list scrolls. */
+html.chat-open,
+html.chat-open body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}

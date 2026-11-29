@@ -31,6 +31,36 @@ const LANG_CODES: Record<string, string> = {
   Spanish: 'es-ES',
 };
 
+
+const isInAppBrowser = () => /; wv\)|FBAN|FBAV|Instagram|Line\/|WhatsApp|Snapchat|MicroMessenger/i.test(navigator.userAgent);
+
+// Turns a microphone failure into one clear message with steps. The user can tap the mic again, no reload needed.
+async function explainMicFailure(err: any): Promise<string> {
+  const name = err?.name || err?.error || '';
+  if (isInAppBrowser()) {
+    return 'This looks like an in-app browser (for example inside WhatsApp), which blocks the microphone. Tap the three dots and choose "Open in Chrome", then try again.';
+  }
+  if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+    return 'No microphone was found on this device. You can type instead.';
+  }
+  if (name === 'NotReadableError' || name === 'TrackStartError') {
+    return 'The microphone is in use by another app. Close that app and tap the mic again.';
+  }
+  if (name === 'NotAllowedError' || name === 'PermissionDeniedError' || name === 'not-allowed' || name === 'service-not-allowed') {
+    let state = '';
+    try {
+      state = (await navigator.permissions.query({ name: 'microphone' as PermissionName })).state;
+    } catch {
+      /* permissions API not available */
+    }
+    if (state === 'denied') {
+      return 'Microphone is blocked for this site. Tap the lock icon next to the address, open Permissions, set Microphone to Allow, then tap the mic again.';
+    }
+    return 'Chrome could not show the microphone permission prompt. Close any floating bubbles, screen recorders, blue-light or dimming overlays, then tap the mic again and choose Allow.';
+  }
+  return 'Voice input failed. Check your connection and tap the mic again, or type instead.';
+}
+
 const Chat: React.FC<ChatProps> = ({ mode, language, userId }) => {
   const storageKey = `conversation_${userId}_${mode}_${language}`;
   const [messages, setMessages] = useState<Message[]>([]);
@@ -139,14 +169,14 @@ const Chat: React.FC<ChatProps> = ({ mode, language, userId }) => {
       setInput(transcript);
       sendMessage(transcript);
     };
-    rec.onerror = (event: any) => {
+    rec.onerror = async (event: any) => {
       setIsRecording(false);
-      if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
-        toast.error('Microphone access is blocked. Allow it in the browser settings.');
-      } else if (event.error === 'no-speech') {
+      if (event.error === 'no-speech') {
         toast('I did not hear anything. Try again.');
+      } else if (event.error === 'network') {
+        toast.error('Speech recognition could not reach the speech service. Check your internet and tap the mic again.', { duration: 7000 });
       } else if (event.error !== 'aborted') {
-        toast.error('Voice input failed. You can type instead.');
+        toast.error(await explainMicFailure(event), { duration: 9000 });
       }
     };
     rec.onend = () => setIsRecording(false);
@@ -163,6 +193,23 @@ const Chat: React.FC<ChatProps> = ({ mode, language, userId }) => {
     };
   }, [language, speechSupported, sendMessage]);
 
+  // Keep the chat exactly as tall as the visible screen (follows browser bars and the on-screen keyboard).
+  useEffect(() => {
+    const root = document.documentElement;
+    const vv = window.visualViewport;
+    const update = () => root.style.setProperty('--app-height', `${Math.round(vv?.height ?? window.innerHeight)}px`);
+    update();
+    root.classList.add('chat-open');
+    vv?.addEventListener('resize', update);
+    window.addEventListener('resize', update);
+    return () => {
+      vv?.removeEventListener('resize', update);
+      window.removeEventListener('resize', update);
+      root.classList.remove('chat-open');
+      root.style.removeProperty('--app-height');
+    };
+  }, []);
+
   // Stop reading aloud when the chat closes.
   useEffect(() => () => window.speechSynthesis?.cancel(), []);
 
@@ -170,17 +217,32 @@ const Chat: React.FC<ChatProps> = ({ mode, language, userId }) => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, isLoading]);
 
-  const startRecording = () => {
+  const startRecording = async () => {
+    if (isRecording) return;
     if (!recognitionRef.current) {
-      toast.error('Voice input works in Chrome, Edge and Safari. You can type instead.');
+      toast.error(
+        isInAppBrowser()
+          ? 'This in-app browser does not support voice input. Open the site in Chrome.'
+          : 'Voice input works in Chrome, Edge and Safari. You can type instead.',
+        { duration: 7000 }
+      );
       return;
     }
     window.speechSynthesis?.cancel();
+    setIsRecording(true);
     try {
-      setIsRecording(true);
+      // Ask for the microphone first. This shows the browser permission prompt and tells us exactly why it fails.
+      if (navigator.mediaDevices?.getUserMedia) {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        stream.getTracks().forEach((track) => track.stop());
+      }
       recognitionRef.current.start();
-    } catch {
+      // Safety net: never leave the mic button stuck if the browser never answers.
+      window.setTimeout(() => setIsRecording(false), 20000);
+    } catch (err: any) {
       setIsRecording(false);
+      if (err?.name === 'InvalidStateError') return;
+      toast.error(await explainMicFailure(err), { duration: 9000 });
     }
   };
 
