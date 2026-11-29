@@ -2,7 +2,6 @@ import { useState, useEffect } from 'react';
 import ModeSelector from './components/ModeSelector';
 import LanguageSelector from './components/LanguageSelector';
 import Chat from './components/Chat';
-import BackButton from './components/BackButton'; 
 import { getClientId } from './lib/client';
 import './App.css';
 
@@ -44,23 +43,8 @@ function App() {
 
   const handleSelectLanguage = (selectedLanguage: string) => go({ step: 'chat', mode, language: selectedLanguage });
 
-  const handleBack = () => {
-    if (window.history.state && isScreen(window.history.state) && window.history.state.step !== 'mode') {
-      window.history.back();
-    } else {
-      setScreen(step === 'chat' ? { ...screen, step: 'language' } : { step: 'mode', mode, language: '' });
-    }
-  };
-
   return (
     <div className="app">
-      {step !== 'mode' && (
-        <BackButton 
-          onClick={handleBack}
-          label={step === 'chat' ? 'Back to Language' : 'Back to Mode'}
-          className="primary"
-        />
-      )}
       {step === 'mode' && <ModeSelector onSelectMode={handleSelectMode} />}
       {step === 'language' && <LanguageSelector mode={mode} onSelectLanguage={handleSelectLanguage} />}
       {step === 'chat' && <Chat mode={mode} language={language} userId={getClientId()} />}

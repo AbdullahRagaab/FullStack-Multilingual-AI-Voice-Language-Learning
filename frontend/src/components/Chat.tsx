@@ -2,6 +2,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import axios from 'axios';
 import toast, { Toaster } from 'react-hot-toast';
+import { SendHorizontal, Mic } from 'lucide-react';
 import styles from './Chat.module.css';
 import { API_URL } from '../lib/client';
 
@@ -292,7 +293,7 @@ const Chat: React.FC<ChatProps> = ({ mode, language, userId }) => {
           aria-label="Message"
         />
         <button className={styles.sendBtn} type="submit" disabled={isLoading || !input.trim()} aria-label="Send message">
-          ➤
+          <SendHorizontal size={20} strokeWidth={2} />
         </button>
         <button
           className={styles.voiceBtn}
@@ -302,7 +303,7 @@ const Chat: React.FC<ChatProps> = ({ mode, language, userId }) => {
           aria-label={speechSupported ? 'Speak a message' : 'Voice input is not supported in this browser'}
           title={speechSupported ? 'Speak a message' : 'Voice input works in Chrome, Edge and Safari'}
         >
-          🎤
+          <Mic size={20} strokeWidth={2} />
         </button>
       </form>
     </div>

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { GraduationCap, Bot, Target, MessageCircle } from 'lucide-react';
 import styles from './LanguageSelector.module.css';
 import saFlag from '../assets/flags/sa.svg';
 import usFlag from '../assets/flags/us.svg';
@@ -58,7 +59,7 @@ const LanguageSelector: React.FC<LanguageSelectorProps> = ({
         {/* Mode Indicator */}
         <div className={styles.modeIndicator}>
           <span className={styles.modeIcon}>
-            {mode === 'learning' ? '🎓' : '🤖'}
+            {mode === 'learning' ? <GraduationCap size={20} strokeWidth={1.75} /> : <Bot size={20} strokeWidth={1.75} />}
           </span>
           <span>{mode === 'learning' ? 'Learning Mode' : 'Assistant Mode'}</span>
         </div>
@@ -109,7 +110,7 @@ const LanguageSelector: React.FC<LanguageSelectorProps> = ({
         {/* Mode Description */}
         <div className={styles.modeDescription}>
           <div className={styles.modeDescriptionTitle}>
-            <span>{mode === 'learning' ? '🎯' : '💬'}</span>
+            {mode === 'learning' ? <Target size={20} strokeWidth={1.75} /> : <MessageCircle size={20} strokeWidth={1.75} />}
             <span>Quick Start Guide</span>
           </div>
           <p className={styles.modeDescriptionText}>

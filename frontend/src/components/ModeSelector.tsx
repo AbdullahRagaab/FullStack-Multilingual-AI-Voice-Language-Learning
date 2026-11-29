@@ -1,4 +1,5 @@
 import React from 'react';
+import { GraduationCap, Bot, ArrowRight, AudioLines, Globe, TrendingUp, Zap } from 'lucide-react';
 import styles from './ModeSelector.module.css';
 
 interface ModeSelectorProps {
@@ -23,7 +24,7 @@ const ModeSelector: React.FC<ModeSelectorProps> = ({ onSelectMode }) => {
         >
           <div className={styles.buttonContent}>
             <div className={styles.iconContainer}>
-              <span>🎓</span>
+              <GraduationCap size={28} strokeWidth={1.75} />
             </div>
             <div className={styles.textContainer}>
               <div className={styles.buttonTitle}>Learning Mode</div>
@@ -32,7 +33,7 @@ const ModeSelector: React.FC<ModeSelectorProps> = ({ onSelectMode }) => {
               </div>
             </div>
           </div>
-          <span className={styles.arrow}>→</span>
+          <ArrowRight className={styles.arrow} size={22} strokeWidth={2} />
         </button>
         
         <button
@@ -41,7 +42,7 @@ const ModeSelector: React.FC<ModeSelectorProps> = ({ onSelectMode }) => {
         >
           <div className={styles.buttonContent}>
             <div className={styles.iconContainer}>
-              <span>🤖</span>
+              <Bot size={28} strokeWidth={1.75} />
             </div>
             <div className={styles.textContainer}>
               <div className={styles.buttonTitle}>Assistant Mode</div>
@@ -50,25 +51,25 @@ const ModeSelector: React.FC<ModeSelectorProps> = ({ onSelectMode }) => {
               </div>
             </div>
           </div>
-          <span className={styles.arrow}>→</span>
+          <ArrowRight className={styles.arrow} size={22} strokeWidth={2} />
         </button>
       </div>
       
       <div className={styles.features}>
         <div className={styles.feature}>
-          <span className={styles.featureIcon}>🗣️</span>
+          <AudioLines className={styles.featureIcon} size={26} strokeWidth={1.75} />
           <div className={styles.featureText}>Voice Recognition</div>
         </div>
         <div className={styles.feature}>
-          <span className={styles.featureIcon}>🌍</span>
+          <Globe className={styles.featureIcon} size={26} strokeWidth={1.75} />
           <div className={styles.featureText}>Multiple Languages</div>
         </div>
         <div className={styles.feature}>
-          <span className={styles.featureIcon}>📊</span>
+          <TrendingUp className={styles.featureIcon} size={26} strokeWidth={1.75} />
           <div className={styles.featureText}>Progress Tracking</div>
         </div>
         <div className={styles.feature}>
-          <span className={styles.featureIcon}>⚡</span>
+          <Zap className={styles.featureIcon} size={26} strokeWidth={1.75} />
           <div className={styles.featureText}>Real-time Feedback</div>
         </div>
       </div>
